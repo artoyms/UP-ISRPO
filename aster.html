@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система учета заявок | ООО БытСервис</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #2980b9;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #c0392b;
+            --bg: #ecf0f1;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --border: #bdc3c7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        .login-box {
+            background: var(--card);
+            padding: 48px;
+            border-radius: 4px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-box h1 {
+            font-size: 24px;
+            font-weight: 300;
+            color: var(--primary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .login-box .subtitle {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2472a4;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #a93226;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-outline:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .main-app {
+            display: none;
+        }
+
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-brand {
+            font-size: 18px;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        .header-brand strong {
+            font-weight: 600;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 14px;
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 600;
+        }
+
+        .user-role {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .nav-bar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 32px;
+            padding: 0 32px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+        }
+
+        .nav-tab {
+            padding: 16px 24px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-tab:hover {
+            color: var(--text);
+            background: rgba(0,0,0,0.02);
+        }
+
+        .nav-tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .content-section {
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 300;
+            color: var(--primary);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 24px;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--accent);
+        }
+
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.danger { border-left-color: var(--danger); }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 300;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-light);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: #f8f9fa;
+        }
+
+        th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-new { background: #e3f2fd; color: #1976d2; }
+        .badge-process { background: #fff3e0; color: #f57c00; }
+        .badge-waiting { background: #f3e5f5; color: #7b1fa2; }
+        .badge-done { background: #e8f5e9; color: #388e3c; }
+
+        .toolbar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 16px 10px 40px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-size: 14px;
+        }
+
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.4;
+        }
+
+        .filter-select {
+            min-width: 200px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 4px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 300;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-light);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #f0f0f0;
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .client-selector {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .client-selector select {
+            flex: 1;
+        }
+
+        .comments-section {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .comments-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+        }
+
+        .comment {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            border-left: 3px solid var(--accent);
+        }
+
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .comment-author {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .comment-date {
+            color: var(--text-light);
+        }
+
+        .comment-text {
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .comment-input {
+            display: flex;
+            gap: 12px;
+        }
+
+        .comment-input textarea {
+            flex: 1;
+        }
+
+        .qr-section {
+            text-align: center;
+            padding: 64px 48px;
+        }
+
+        .qr-wrapper {
+            display: inline-block;
+            padding: 32px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin: 32px 0;
+        }
+
+        .qr-description {
+            max-width: 500px;
+            margin: 0 auto 32px;
+            color: var(--text-light);
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            display: none;
+            font-size: 14px;
+            border-left: 4px solid;
+        }
+
+        .alert.show {
+            display: block;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .alert-success {
+            background: #e8f5e9;
+            border-left-color: var(--success);
+            color: #2e7d32;
+        }
+
+        .alert-error {
+            background: #ffebee;
+            border-left-color: var(--danger);
+            color: #c62828;
+        }
+
+        .alert-warning {
+            background: #fff3e0;
+            border-left-color: var(--warning);
+            color: #ef6c00;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 64px 24px;
+            color: var(--text-light);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .new-client-form {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .new-client-form h4 {
+            margin-bottom: 16px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-weight: normal;
+            text-transform: none;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .header { padding: 0 16px; }
+            .nav-bar { padding: 0; overflow-x: auto; }
+            .nav-tab { padding: 12px 16px; white-space: nowrap; }
+            .form-row { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .toolbar { flex-direction: column; }
+            .search-box { min-width: 100%; }
+            .client-selector { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <h1>БытСервис</h1>
+            <div class="subtitle">Система учета заявок на ремонт бытовой техники</div>
+            
+            <div id="loginAlert" class="alert"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Логин</label>
+                    <input type="text" id="loginInput" class="form-control" required placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="passwordInput" class="form-control" required placeholder="Введите пароль">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Войти в систему</button>
+            </form>
+            
+            <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border);">
+                <div style="font-size: 12px; color: var(--text-light); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Тестовые доступы</div>
+                <div style="font-size: 13px; color: var(--text-light); line-height: 1.8;">
+                    <div><strong>Оператор:</strong> login1 / pass1</div>
+                    <div><strong>Мастер:</strong> murashov123 / qwerty</div>
+                    <div><strong>Менеджер:</strong> kasoo / root</div>
+                    <div><strong>Клиент:</strong> login2 / pass2</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-app" id="mainApp">
+        <header class="header">
+            <div class="header-brand">
+                <strong>БЫТСЕРВИС</strong> | Система управления заявками
+            </div>
+            <div class="header-user">
+                <div class="user-info">
+                    <div class="user-name" id="userName">Пользователь</div>
+                    <div class="user-role" id="userRole">Роль</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Выход</button>
+            </div>
+        </header>
+
+        <nav class="nav-bar">
+            <div class="nav-tabs" id="navTabs">
+                <button class="nav-tab active" onclick="showTab('dashboard', this)">Обзор</button>
+                <button class="nav-tab" onclick="showTab('requests', this)" id="tabRequests">Заявки</button>
+                <button class="nav-tab" onclick="showTab('masters', this)" id="tabMasters">Мастера</button>
+                <button class="nav-tab" onclick="showTab('clients', this)" id="tabClients">Клиенты</button>
+                <button class="nav-tab" onclick="showTab('stats', this)" id="tabStats">Отчеты</button>
+                <button class="nav-tab" onclick="showTab('quality', this)" id="tabQuality">Качество</button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div id="alertContainer"></div>
+
+            <div class="content-section active" id="dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statTotal">0</div>
+                        <div class="stat-label">Всего заявок</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-value" id="statNew">0</div>
+                        <div class="stat-label">Новых</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-value" id="statProcess">0</div>
+                        <div class="stat-label">В работе</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-value" id="statDone">0</div>
+                        <div class="stat-label">Выполнено</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Последние заявки</div>
+                        <button class="btn btn-primary btn-sm" onclick="showTab('requests', document.querySelector('[onclick*=requests]')); openRequestModal();">
+                            + Новая заявка
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table id="recentRequestsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Номер</th>
+                                        <th>Дата</th>
+                                        <th>Техника</th>
+                                        <th>Модель</th>
+                                        <th>Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="requests">
+                <div class="page-header">
+                    <h1 class="page-title">Реестр заявок</h1>
+                    <button class="btn btn-success" onclick="openRequestModal()" id="btnAddRequest">
+                        + Создать заявку
+                    </button>
+                </div>
+
+                <div class="toolbar">
+                    <div class="search-box">
+                        <input type="text" id="searchRequest" placeholder="Поиск по номеру, технике, клиенту..." onkeyup="loadRequests()">
+                    </div>
+                    <select id="filterStatus" class="form-control filter-select" onchange="loadRequests()">
+                        <option value="">Все статусы</option>
+                        <option value="Новая заявка">Новая заявка</option>
+                        <option value="В процессе ремонта">В процессе ремонта</option>
+                        <option value="Ожидание запчастей">Ожидание запчастей</option>
+                        <option value="Готова к выдаче">Готова к выдаче</option>
+                    </select>
+                </div>
+
+                <div class="card">
+                    <div class="table-container">
+                        <table id="requestsTable">
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Дата регистрации</th>
+                                    <th>Тип техники</th>
+                                    <th>Модель</th>
+                                    <th>Описание проблемы</th>
+                                    <th>Клиент</th>
+                                    <th>Телефон</th>
+                                    <th>Статус</th>
+                                    <th>Исполнитель</th>
+                                    <th width="120">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="masters">
+                <div class="page-header">
+                    <h1 class="page-title">Мастера</h1>
+                </div>
+                <div class="card">
+                    <div class="table-container">
+                        <table id="mastersTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ФИО</th>
+                                    <th>Контактный телефон</th>
+                                    <th>Активных заявок</th>
+                                    <th>Выполнено заявок</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="clients">
+                <div class="page-header">
+                    <h1 class="page-title">Клиенты</h1>
+                </div>
+                <div class="card">
+                    <div class="table-container">
+                        <table id="clientsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ФИО</th>
+                                    <th>Телефон</th>
+                                    <th>Количество заявок</th>
+                                    <th>Последняя заявка</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="stats">
+                <div class="page-header">
+                    <h1 class="page-title">Отчеты и аналитика</h1>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statAvgTime">0</div>
+                        <div class="stat-label">Среднее время ремонта (дней)</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-value" id="statCompleted">0</div>
+                        <div class="stat-label">Выполнено заявок</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-value" id="statPending">0</div>
+                        <div class="stat-label">В очереди</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Статистика по типам неисправностей</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table id="problemsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Тип техники</th>
+                                        <th>Характер неисправности</th>
+                                        <th>Количество случаев</th>
+                                        <th>Доля (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section" id="quality">
+                <div class="page-header">
+                    <h1 class="page-title">Оценка качества обслуживания</h1>
+                </div>
+                
+                <div class="card">
+                    <div class="qr-section">
+                        <h2 style="font-weight: 300; margin-bottom: 16px; color: var(--primary);">Обратная связь от клиентов</h2>
+                        <p class="qr-description">
+                            Отсканируйте QR-код для перехода к форме оценки качества выполненных работ.<br>
+                            Результаты анкетирования помогают нам улучшать сервис.
+                        </p>
+                        
+                        <div class="qr-wrapper">
+                            <div id="qrcode"></div>
+                        </div>
+                        
+                        <div style="margin-top: 24px;">
+                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSdhZcExx6LSIXxk0ub55mSu-WIh23WYdGG9HY5EZhLDo7P8eA/viewform?usp=sf_link" 
+                               target="_blank" 
+                               class="btn btn-primary">
+                                Открыть форму оценки
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="requestModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Новая заявка</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="requestForm">
+                <div class="modal-body">
+                    <input type="hidden" id="requestId">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Вид бытовой техники *</label>
+                            <select id="techType" class="form-control" required>
+                                <option value="">Выберите тип...</option>
+                                <option value="Холодильник">Холодильник</option>
+                                <option value="Стиральная машина">Стиральная машина</option>
+                                <option value="Посудомоечная машина">Посудомоечная машина</option>
+                                <option value="Микроволновая печь">Микроволновая печь</option>
+                                <option value="Электрическая плита">Электрическая плита</option>
+                                <option value="Газовая плита">Газовая плита</option>
+                                <option value="Духовой шкаф">Духовой шкаф</option>
+                                <option value="Варочная панель">Варочная панель</option>
+                                <option value="Вытяжка">Вытяжка</option>
+                                <option value="Фен">Фен</option>
+                                <option value="Тостер">Тостер</option>
+                                <option value="Мультиварка">Мультиварка</option>
+                                <option value="Кофемашина">Кофемашина</option>
+                                <option value="Пылесос">Пылесос</option>
+                                <option value="Утюг">Утюг</option>
+                                <option value="Другое">Другое</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Модель *</label>
+                            <input type="text" id="techModel" class="form-control" required placeholder="Например: Indesit DS 316 W">
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Описание неисправности *</label>
+                        <textarea id="problemDesc" class="form-control" rows="3" required placeholder="Подробно опишите симптомы неисправности..."></textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Клиент *</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="clientType" value="existing" checked onchange="toggleClientForm()"> Существующий клиент</label>
+                            <label><input type="radio" name="clientType" value="new" onchange="toggleClientForm()"> Новый клиент</label>
+                        </div>
+                        
+                        <div id="existingClientBlock">
+                            <div class="client-selector">
+                                <select id="clientSelect" class="form-control">
+                                    <option value="">Выберите клиента...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="newClientBlock" class="new-client-form" style="display: none;">
+                            <h4>Данные нового клиента</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>ФИО *</label>
+                                    <input type="text" id="newClientFio" class="form-control" placeholder="Иванов Иван Иванович">
+                                </div>
+                                <div class="form-group">
+                                    <label>Телефон *</label>
+                                    <input type="tel" id="newClientPhone" class="form-control" placeholder="+7 (999) 123-45-67">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Статус заявки</label>
+                            <select id="requestStatus" class="form-control">
+                                <option value="Новая заявка">Новая заявка</option>
+                                <option value="В процессе ремонта">В процессе ремонта</option>
+                                <option value="Ожидание запчастей">Ожидание запчастей</option>
+                                <option value="Готова к выдаче">Готова к выдаче</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Назначить мастера</label>
+                            <select id="masterSelect" class="form-control">
+                                <option value="">Не назначен</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group" id="repairPartsGroup" style="display: none;">
+                            <label>Необходимые запчасти</label>
+                            <input type="text" id="repairParts" class="form-control" placeholder="Укажите наименования и артикулы">
+                        </div>
+                        <div class="form-group" id="completionDateGroup" style="display: none;">
+                            <label>Дата завершения</label>
+                            <input type="date" id="completionDate" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="comments-section" id="commentsSection" style="display: none;">
+                        <h3 style="font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">Комментарии и заметки</h3>
+                        <div class="comments-list" id="commentsList"></div>
+                        <div class="comment-input">
+                            <textarea id="newComment" class="form-control" rows="2" placeholder="Добавить комментарий..."></textarea>
+                            <button type="button" class="btn btn-secondary" onclick="addComment()">Отправить</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить заявку</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let db;
+        let currentUser = null;
+        let SQL;
+        let qrCode = null;
+
+        async function initDB() {
+            SQL = await initSqlJs({
+                locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`
+            });
+            
+            db = new SQL.Database();
+            createTables();
+            loadInitialData();
+            console.log('Database initialized');
+        }
+
+        function createTables() {
+            db.run(`CREATE TABLE IF NOT EXISTS users (
+                userID INTEGER PRIMARY KEY AUTOINCREMENT,
+                fio TEXT NOT NULL,
+                phone TEXT,
+                login TEXT UNIQUE,
+                password TEXT,
+                type TEXT NOT NULL CHECK(type IN ('Менеджер', 'Мастер', 'Оператор', 'Заказчик'))
+            )`);
+
+            db.run(`CREATE TABLE IF NOT EXISTS requests (
+                requestID INTEGER PRIMARY KEY AUTOINCREMENT,
+                startDate DATE NOT NULL,
+                homeTechType TEXT NOT NULL,
+                homeTechModel TEXT NOT NULL,
+                problemDescryption TEXT NOT NULL,
+                requestStatus TEXT NOT NULL CHECK(requestStatus IN ('Новая заявка', 'В процессе ремонта', 'Ожидание запчастей', 'Готова к выдаче')),
+                completionDate DATE,
+                repairParts TEXT,
+                masterID INTEGER,
+                clientID INTEGER NOT NULL,
+                FOREIGN KEY (masterID) REFERENCES users(userID),
+                FOREIGN KEY (clientID) REFERENCES users(userID)
+            )`);
+
+            db.run(`CREATE TABLE IF NOT EXISTS comments (
+                commentID INTEGER PRIMARY KEY AUTOINCREMENT,
+                message TEXT NOT NULL,
+                masterID INTEGER NOT NULL,
+                requestID INTEGER NOT NULL,
+                createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (masterID) REFERENCES users(userID),
+                FOREIGN KEY (requestID) REFERENCES requests(requestID) ON DELETE CASCADE
+            )`);
+        }
+
+        function loadInitialData() {
+            // Точные данные из inputDataUsers.xlsx
+            const users = [
+                {userID: 1, fio: 'Трубин Никита Юрьевич', phone: '89210563128', login: 'kasoo', password: 'root', type: 'Менеджер'},
+                {userID: 2, fio: 'Мурашов Андрей Юрьевич', phone: '89535078985', login: 'murashov123', password: 'qwerty', type: 'Мастер'},
+                {userID: 3, fio: 'Степанов Андрей Викторович', phone: '89210673849', login: 'test1', password: 'test1', type: 'Мастер'},
+                {userID: 4, fio: 'Перина Анастасия Денисовна', phone: '89990563748', login: 'perinaAD', password: '250519', type: 'Оператор'},
+                {userID: 5, fio: 'Мажитова Ксения Сергеевна', phone: '89994563847', login: 'krutiha1234567', password: '1234567890', type: 'Оператор'},
+                {userID: 6, fio: 'Семенова Ясмина Марковна', phone: '89994563847', login: 'login1', password: 'pass1', type: 'Мастер'},
+                {userID: 7, fio: 'Баранова Эмилия Марковна', phone: '89994563841', login: 'login2', password: 'pass2', type: 'Заказчик'},
+                {userID: 8, fio: 'Егорова Алиса Платоновна', phone: '89994563842', login: 'login3', password: 'pass3', type: 'Заказчик'},
+                {userID: 9, fio: 'Титов Максим Иванович', phone: '89994563843', login: 'login4', password: 'pass4', type: 'Заказчик'},
+                {userID: 10, fio: 'Иванов Марк Максимович', phone: '89994563844', login: 'login5', password: 'pass5', type: 'Мастер'}
+            ];
+
+            const stmt = db.prepare(`INSERT INTO users (userID, fio, phone, login, password, type) VALUES (?, ?, ?, ?, ?, ?)`);
+            users.forEach(u => stmt.run([u.userID, u.fio, u.phone, u.login, u.password, u.type]));
+            stmt.free();
+
+            // Точные данные из inputDataRequests.xlsx - только 5 заявок
+            const requests = [
+                {requestID: 1, startDate: '2023-06-06', homeTechType: 'Фен', homeTechModel: 'Ладомир ТА112 белый', problemDescryption: 'Перестал работать', requestStatus: 'В процессе ремонта', completionDate: null, repairParts: null, masterID: 2, clientID: 7},
+                {requestID: 2, startDate: '2023-05-05', homeTechType: 'Тостер', homeTechModel: 'Redmond RT-437 черный', problemDescryption: 'Перестал работать', requestStatus: 'В процессе ремонта', completionDate: null, repairParts: null, masterID: 3, clientID: 7},
+                {requestID: 3, startDate: '2022-07-07', homeTechType: 'Холодильник', homeTechModel: 'Indesit DS 316 W белый', problemDescryption: 'Не морозит одна из камер холодильника', requestStatus: 'Готова к выдаче', completionDate: '2023-01-01', repairParts: null, masterID: 2, clientID: 8},
+                {requestID: 4, startDate: '2023-08-02', homeTechType: 'Стиральная машина', homeTechModel: 'DEXP WM-F610NTMA/WW белый', problemDescryption: 'Перестали работать многие режимы стирки', requestStatus: 'Новая заявка', completionDate: null, repairParts: null, masterID: null, clientID: 8},
+                {requestID: 5, startDate: '2023-08-02', homeTechType: 'Мультиварка', homeTechModel: 'Redmond RMC-M95 черный', problemDescryption: 'Перестала включаться', requestStatus: 'Новая заявка', completionDate: null, repairParts: null, masterID: null, clientID: 9}
+            ];
+
+            const reqStmt = db.prepare(`INSERT INTO requests (requestID, startDate, homeTechType, homeTechModel, problemDescryption, requestStatus, completionDate, repairParts, masterID, clientID) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+            requests.forEach(r => reqStmt.run([r.requestID, r.startDate, r.homeTechType, r.homeTechModel, r.problemDescryption, r.requestStatus, r.completionDate, r.repairParts, r.masterID, r.clientID]));
+            reqStmt.free();
+
+            // Точные данные из inputDataComments.xlsx
+            const comments = [
+                {commentID: 1, message: 'Интересная поломка', masterID: 2, requestID: 1},
+                {commentID: 2, message: 'Очень странно, будем разбираться!', masterID: 3, requestID: 2},
+                {commentID: 3, message: 'Скорее всего потребуется мотор обдува!', masterID: 2, requestID: 7},
+                {commentID: 4, message: 'Интересная поломка', masterID: 2, requestID: 1},
+                {commentID: 5, message: 'Очень странно, будем разбираться!', masterID: 3, requestID: 6}
+            ];
+
+            const commStmt = db.prepare(`INSERT INTO comments (commentID, message, masterID, requestID) VALUES (?, ?, ?, ?)`);
+            comments.forEach(c => commStmt.run([c.commentID, c.message, c.masterID, c.requestID]));
+            commStmt.free();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const login = document.getElementById('loginInput').value;
+            const password = document.getElementById('passwordInput').value;
+
+            const stmt = db.prepare(`SELECT * FROM users WHERE login = ? AND password = ?`);
+            stmt.bind([login, password]);
+            
+            if (stmt.step()) {
+                currentUser = stmt.getAsObject();
+                stmt.free();
+                showAlert('loginAlert', 'Добро пожаловать, ' + currentUser.fio, 'success');
+                setTimeout(() => {
+                    showMainApp();
+                }, 500);
+            } else {
+                stmt.free();
+                showAlert('loginAlert', 'Неверный логин или пароль', 'error');
+            }
+        });
+
+        function showMainApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            
+            document.getElementById('userName').textContent = currentUser.fio;
+            document.getElementById('userRole').textContent = currentUser.type;
+
+            setupAccessControl();
+            loadDashboard();
+            loadRequests();
+            loadMasters();
+            loadClients();
+            loadStats();
+            initQRCode();
+        }
+
+        function setupAccessControl() {
+            const role = currentUser.type;
+            
+            document.getElementById('tabMasters').style.display = (role === 'Менеджер' || role === 'Оператор') ? 'block' : 'none';
+            document.getElementById('tabClients').style.display = (role === 'Менеджер' || role === 'Оператор') ? 'block' : 'none';
+            document.getElementById('tabStats').style.display = (role === 'Менеджер') ? 'block' : 'none';
+            
+            document.getElementById('btnAddRequest').style.display = (role === 'Оператор' || role === 'Менеджер') ? 'inline-flex' : 'none';
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('loginForm').reset();
+            document.getElementById('loginAlert').className = 'alert';
+            document.getElementById('loginAlert').style.display = 'none';
+            
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('dashboard').classList.add('active');
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector('.nav-tab').classList.add('active');
+        }
+
+        function showTab(tabName, element) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            if (element) element.classList.add('active');
+            
+            if (tabName === 'dashboard') loadDashboard();
+            if (tabName === 'requests') loadRequests();
+            if (tabName === 'stats') loadStats();
+        }
+
+        function loadDashboard() {
+            // Статистика для 5 заявок:
+            // ID 1, 2: В процессе ремонта (2)
+            // ID 3: Готова к выдаче (1)
+            // ID 4, 5: Новая заявка (2)
+            // Итого: 5 заявок (2 новых, 2 в работе, 1 выполнено)
+            
+            const stats = db.exec(`
+                SELECT 
+                    COUNT(*) as total,
+                    SUM(CASE WHEN requestStatus = 'Новая заявка' THEN 1 ELSE 0 END) as new,
+                    SUM(CASE WHEN requestStatus IN ('В процессе ремонта', 'Ожидание запчастей') THEN 1 ELSE 0 END) as process,
+                    SUM(CASE WHEN requestStatus = 'Готова к выдаче' THEN 1 ELSE 0 END) as done
+                FROM requests
+            `)[0];
+
+            if (stats) {
+                document.getElementById('statTotal').textContent = stats.values[0][0]; // 5
+                document.getElementById('statNew').textContent = stats.values[0][1];   // 2
+                document.getElementById('statProcess').textContent = stats.values[0][2]; // 2
+                document.getElementById('statDone').textContent = stats.values[0][3];    // 1
+            }
+
+            let query = `
+                SELECT r.*, u.fio as clientName 
+                FROM requests r
+                JOIN users u ON r.clientID = u.userID
+            `;
+            
+            if (currentUser.type === 'Заказчик') {
+                query += ` WHERE r.clientID = ${currentUser.userID}`;
+            } else if (currentUser.type === 'Мастер') {
+                query += ` WHERE r.masterID = ${currentUser.userID} OR r.masterID IS NULL`;
+            }
+            
+            query += ` ORDER BY r.requestID DESC LIMIT 5`;
+            
+            const recent = db.exec(query)[0];
+            const tbody = document.querySelector('#recentRequestsTable tbody');
+            tbody.innerHTML = '';
+
+            if (recent && recent.values.length > 0) {
+                recent.values.forEach(row => {
+                    const req = {};
+                    recent.columns.forEach((col, i) => req[col] = row[i]);
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${req.requestID}</td>
+                            <td>${formatDate(req.startDate)}</td>
+                            <td>${req.homeTechType}</td>
+                            <td>${req.homeTechModel}</td>
+                            <td><span class="badge badge-${getStatusClass(req.requestStatus)}">${req.requestStatus}</span></td>
+                            <td>
+                                <button class="btn btn-primary btn-sm" onclick="viewRequest(${req.requestID})">Открыть</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--text-light);">Нет данных для отображения</td></tr>';
+            }
+        }
+
+        function loadRequests() {
+            const statusFilter = document.getElementById('filterStatus').value;
+            const searchQuery = document.getElementById('searchRequest').value.toLowerCase();
+            
+            let query = `
+                SELECT r.*, u.fio as clientName, u.phone as clientPhone, m.fio as masterName
+                FROM requests r
+                JOIN users u ON r.clientID = u.userID
+                LEFT JOIN users m ON r.masterID = m.userID
+                WHERE 1=1
+            `;
+            
+            if (statusFilter) {
+                query += ` AND r.requestStatus = '${statusFilter}'`;
+            }
+            
+            if (currentUser.type === 'Заказчик') {
+                query += ` AND r.clientID = ${currentUser.userID}`;
+            } else if (currentUser.type === 'Мастер') {
+                query += ` AND (r.masterID = ${currentUser.userID} OR r.masterID IS NULL)`;
+            }
+            
+            query += ` ORDER BY r.requestID DESC`;
+
+            const result = db.exec(query)[0];
+            const tbody = document.querySelector('#requestsTable tbody');
+            tbody.innerHTML = '';
+
+            if (result && result.values.length > 0) {
+                result.values.forEach(row => {
+                    const req = {};
+                    result.columns.forEach((col, i) => req[col] = row[i]);
+                    
+                    if (searchQuery) {
+                        const searchText = `${req.requestID} ${req.homeTechType} ${req.homeTechModel} ${req.clientName} ${req.problemDescryption}`.toLowerCase();
+                        if (!searchText.includes(searchQuery)) return;
+                    }
+
+                    const canEdit = currentUser.type === 'Оператор' || currentUser.type === 'Менеджер' || 
+                                   (currentUser.type === 'Мастер' && req.masterID === currentUser.userID);
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${req.requestID}</td>
+                            <td>${formatDate(req.startDate)}</td>
+                            <td>${req.homeTechType}</td>
+                            <td>${req.homeTechModel}</td>
+                            <td>${req.problemDescryption}</td>
+                            <td>${req.clientName}</td>
+                            <td>${req.clientPhone}</td>
+                            <td><span class="badge badge-${getStatusClass(req.requestStatus)}">${req.requestStatus}</span></td>
+                            <td>${req.masterName || '<span style="color: var(--text-light);">Не назначен</span>'}</td>
+                            <td>
+                                <div class="actions">
+                                    <button class="btn btn-primary btn-sm" onclick="viewRequest(${req.requestID})">Открыть</button>
+                                    ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="editRequest(${req.requestID})">Изменить</button>` : ''}
+                                    ${currentUser.type === 'Менеджер' ? `<button class="btn btn-danger btn-sm" onclick="deleteRequest(${req.requestID})">Удалить</button>` : ''}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="10" class="empty-state"><div style="font-size: 48px; margin-bottom: 16px; opacity: 0.3;">📋</div><div>Заявки не найдены</div></td></tr>';
+            }
+        }
+
+        function loadMasters() {
+            const result = db.exec(`
+                SELECT u.*, 
+                    COUNT(DISTINCT CASE WHEN r.requestStatus != 'Готова к выдаче' THEN r.requestID END) as active_requests,
+                    COUNT(DISTINCT CASE WHEN r.requestStatus = 'Готова к выдаче' THEN r.requestID END) as completed
+                FROM users u
+                LEFT JOIN requests r ON u.userID = r.masterID
+                WHERE u.type = 'Мастер'
+                GROUP BY u.userID
+                ORDER BY u.userID
+            `)[0];
+
+            const tbody = document.querySelector('#mastersTable tbody');
+            tbody.innerHTML = '';
+
+            if (result) {
+                result.values.forEach(row => {
+                    const master = {};
+                    result.columns.forEach((col, i) => master[col] = row[i]);
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${master.userID}</td>
+                            <td>${master.fio}</td>
+                            <td>${master.phone}</td>
+                            <td>${master.active_requests || 0}</td>
+                            <td>${master.completed || 0}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function loadClients() {
+            const result = db.exec(`
+                SELECT u.*, 
+                    COUNT(r.requestID) as request_count,
+                    MAX(r.startDate) as last_request
+                FROM users u
+                LEFT JOIN requests r ON u.userID = r.clientID
+                WHERE u.type = 'Заказчик'
+                GROUP BY u.userID
+                ORDER BY u.userID
+            `)[0];
+
+            const tbody = document.querySelector('#clientsTable tbody');
+            tbody.innerHTML = '';
+
+            if (result) {
+                result.values.forEach(row => {
+                    const client = {};
+                    result.columns.forEach((col, i) => client[col] = row[i]);
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${client.userID}</td>
+                            <td>${client.fio}</td>
+                            <td>${client.phone}</td>
+                            <td>${client.request_count || 0}</td>
+                            <td>${client.last_request ? formatDate(client.last_request) : '-'}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function loadStats() {
+            const avgTime = db.exec(`
+                SELECT AVG(JULIANDAY(completionDate) - JULIANDAY(startDate)) as avg_days
+                FROM requests
+                WHERE completionDate IS NOT NULL
+            `)[0];
+
+            if (avgTime && avgTime.values[0][0]) {
+                document.getElementById('statAvgTime').textContent = Math.round(avgTime.values[0][0]);
+            } else {
+                document.getElementById('statAvgTime').textContent = '0';
+            }
+
+            const completed = db.exec(`
+                SELECT COUNT(*) FROM requests WHERE requestStatus = 'Готова к выдаче'
+            `)[0];
+            document.getElementById('statCompleted').textContent = completed ? completed.values[0][0] : '0';
+
+            const pending = db.exec(`
+                SELECT COUNT(*) FROM requests WHERE requestStatus = 'Новая заявка'
+            `)[0];
+            document.getElementById('statPending').textContent = pending ? pending.values[0][0] : '0';
+
+            const total = db.exec(`SELECT COUNT(*) FROM requests`)[0];
+            const totalCount = total ? total.values[0][0] : 1;
+
+            const problems = db.exec(`
+                SELECT homeTechType, problemDescryption, COUNT(*) as count
+                FROM requests
+                GROUP BY homeTechType, problemDescryption
+                ORDER BY count DESC
+                LIMIT 20
+            `)[0];
+
+            const tbody = document.querySelector('#problemsTable tbody');
+            tbody.innerHTML = '';
+
+            if (problems) {
+                problems.values.forEach(row => {
+                    const percent = ((row[2] / totalCount) * 100).toFixed(1);
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${row[0]}</td>
+                            <td>${row[1]}</td>
+                            <td>${row[2]}</td>
+                            <td>${percent}%</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function initQRCode() {
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            
+            // Используем вашу ссылку на Google Form
+            const qrUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSdhZcExx6LSIXxk0ub55mSu-WIh23WYdGG9HY5EZhLDo7P8eA/viewform?usp=sf_link';
+            
+            qrCode = new QRCode(qrContainer, {
+                text: qrUrl,
+                width: 200,
+                height: 200,
+                colorDark: "#2c3e50",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function toggleClientForm() {
+            const type = document.querySelector('input[name="clientType"]:checked').value;
+            document.getElementById('existingClientBlock').style.display = type === 'existing' ? 'block' : 'none';
+            document.getElementById('newClientBlock').style.display = type === 'new' ? 'block' : 'none';
+        }
+
+        function openRequestModal() {
+            document.getElementById('requestForm').reset();
+            document.getElementById('requestId').value = '';
+            document.getElementById('modalTitle').textContent = 'Новая заявка';
+            
+            document.querySelector('input[name="clientType"][value="existing"]').checked = true;
+            toggleClientForm();
+            
+            loadClientsSelect();
+            loadMastersSelect();
+            
+            document.getElementById('commentsSection').style.display = 'none';
+            document.getElementById('repairPartsGroup').style.display = 'none';
+            document.getElementById('completionDateGroup').style.display = 'none';
+            
+            document.getElementById('requestModal').classList.add('active');
+        }
+
+        function loadClientsSelect() {
+            const select = document.getElementById('clientSelect');
+            select.innerHTML = '<option value="">Выберите клиента...</option>';
+            
+            const clients = db.exec(`SELECT * FROM users WHERE type = 'Заказчик' ORDER BY fio`);
+            if (clients[0]) {
+                clients[0].values.forEach(row => {
+                    const client = {};
+                    clients[0].columns.forEach((col, i) => client[col] = row[i]);
+                    select.innerHTML += `<option value="${client.userID}">${client.fio}</option>`;
+                });
+            }
+        }
+
+        function loadMastersSelect() {
+            const select = document.getElementById('masterSelect');
+            select.innerHTML = '<option value="">Не назначен</option>';
+            
+            const masters = db.exec(`SELECT * FROM users WHERE type = 'Мастер' ORDER BY fio`);
+            if (masters[0]) {
+                masters[0].values.forEach(row => {
+                    const master = {};
+                    masters[0].columns.forEach((col, i) => master[col] = row[i]);
+                    select.innerHTML += `<option value="${master.userID}">${master.fio}</option>`;
+                });
+            }
+        }
+
+        function viewRequest(id) {
+            editRequest(id, true);
+        }
+
+        function editRequest(id, viewOnly = false) {
+            const result = db.exec(`SELECT * FROM requests WHERE requestID = ${id}`)[0];
+            if (!result) return;
+            
+            const req = {};
+            result.columns.forEach((col, i) => req[col] = result.values[0][i]);
+            
+            document.getElementById('requestId').value = req.requestID;
+            document.getElementById('techType').value = req.homeTechType;
+            document.getElementById('techModel').value = req.homeTechModel;
+            document.getElementById('problemDesc').value = req.problemDescryption;
+            document.getElementById('requestStatus').value = req.requestStatus;
+            
+            document.querySelector('input[name="clientType"][value="existing"]').checked = true;
+            toggleClientForm();
+            
+            loadClientsSelect();
+            loadMastersSelect();
+            
+            document.getElementById('clientSelect').value = req.clientID;
+            document.getElementById('masterSelect').value = req.masterID || '';
+            document.getElementById('repairParts').value = req.repairParts || '';
+            document.getElementById('completionDate').value = req.completionDate || '';
+            
+            document.getElementById('repairPartsGroup').style.display = 'block';
+            document.getElementById('completionDateGroup').style.display = 'block';
+            
+            loadComments(id);
+            document.getElementById('commentsSection').style.display = 'block';
+            
+            if (viewOnly) {
+                document.getElementById('modalTitle').textContent = `Заявка №${id}`;
+                document.getElementById('requestForm').querySelectorAll('input, select, textarea').forEach(el => {
+                    if (el.id !== 'newComment') el.disabled = true;
+                });
+            } else {
+                document.getElementById('modalTitle').textContent = `Редактирование заявки №${id}`;
+                document.getElementById('requestForm').querySelectorAll('input, select, textarea').forEach(el => {
+                    el.disabled = false;
+                });
+            }
+            
+            document.getElementById('requestModal').classList.add('active');
+        }
+
+        function loadComments(requestId) {
+            const result = db.exec(`
+                SELECT c.*, u.fio as masterName
+                FROM comments c
+                JOIN users u ON c.masterID = u.userID
+                WHERE c.requestID = ${requestId}
+                ORDER BY c.commentID ASC
+            `)[0];
+            
+            const container = document.getElementById('commentsList');
+            container.innerHTML = '';
+            
+            if (result && result.values.length > 0) {
+                result.values.forEach(row => {
+                    const comm = {};
+                    result.columns.forEach((col, i) => comm[col] = row[i]);
+                    
+                    container.innerHTML += `
+                        <div class="comment">
+                            <div class="comment-header">
+                                <span class="comment-author">${comm.masterName}</span>
+                                <span class="comment-date">ID: ${comm.commentID}</span>
+                            </div>
+                            <div class="comment-text">${comm.message}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                container.innerHTML = '<div style="color: var(--text-light); font-style: italic; padding: 16px;">Нет комментариев</div>';
+            }
+        }
+
+        function addComment() {
+            const message = document.getElementById('newComment').value.trim();
+            const requestId = document.getElementById('requestId').value;
+            
+            if (!message || !requestId) return;
+            
+            db.run(`INSERT INTO comments (message, masterID, requestID) VALUES (?, ?, ?)`, 
+                   [message, currentUser.userID, requestId]);
+            
+            document.getElementById('newComment').value = '';
+            loadComments(requestId);
+            showAlert('alertContainer', 'Комментарий добавлен', 'success');
+        }
+
+        document.getElementById('requestForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('requestId').value;
+            const clientType = document.querySelector('input[name="clientType"]:checked').value;
+            
+            let clientID;
+            
+            if (!id && clientType === 'new') {
+                const fio = document.getElementById('newClientFio').value.trim();
+                const phone = document.getElementById('newClientPhone').value.trim();
+                
+                if (!fio || !phone) {
+                    showAlert('alertContainer', 'Заполните ФИО и телефон нового клиента', 'error');
+                    return;
+                }
+                
+                const login = 'client_' + Date.now();
+                const password = Math.random().toString(36).substring(2, 8);
+                
+                try {
+                    db.run(`INSERT INTO users (fio, phone, login, password, type) VALUES (?, ?, ?, ?, ?)`, 
+                        [fio, phone, login, password, 'Заказчик']);
+                    const newId = db.exec(`SELECT last_insert_rowid() as id`)[0];
+                    clientID = newId.values[0][0];
+                } catch (err) {
+                    showAlert('alertContainer', 'Ошибка создания клиента: ' + err.message, 'error');
+                    return;
+                }
+            } else {
+                clientID = document.getElementById('clientSelect').value;
+                if (!clientID) {
+                    showAlert('alertContainer', 'Выберите клиента', 'error');
+                    return;
+                }
+            }
+            
+            const data = {
+                homeTechType: document.getElementById('techType').value,
+                homeTechModel: document.getElementById('techModel').value,
+                problemDescryption: document.getElementById('problemDesc').value,
+                requestStatus: document.getElementById('requestStatus').value,
+                clientID: clientID,
+                masterID: document.getElementById('masterSelect').value || null,
+                repairParts: document.getElementById('repairParts').value,
+                completionDate: document.getElementById('completionDate').value || null
+            };
+            
+            try {
+                if (id) {
+                    db.run(`UPDATE requests SET 
+                        homeTechType = ?, homeTechModel = ?, problemDescryption = ?,
+                        requestStatus = ?, clientID = ?, masterID = ?,
+                        repairParts = ?, completionDate = ?
+                        WHERE requestID = ?`,
+                        [data.homeTechType, data.homeTechModel, data.problemDescryption,
+                         data.requestStatus, data.clientID, data.masterID,
+                         data.repairParts, data.completionDate, id]);
+                    showAlert('alertContainer', 'Заявка успешно обновлена', 'success');
+                } else {
+                    const today = new Date().toISOString().split('T')[0];
+                    db.run(`INSERT INTO requests 
+                        (startDate, homeTechType, homeTechModel, problemDescryption,
+                         requestStatus, clientID, masterID, repairParts, completionDate)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [today, data.homeTechType, data.homeTechModel, data.problemDescryption,
+                         data.requestStatus, data.clientID, data.masterID, data.repairParts, data.completionDate]);
+                    showAlert('alertContainer', 'Заявка успешно создана', 'success');
+                }
+                
+                closeModal();
+                loadRequests();
+                loadDashboard();
+                loadClients();
+            } catch (err) {
+                showAlert('alertContainer', 'Ошибка сохранения: ' + err.message, 'error');
+            }
+        });
+
+        function deleteRequest(id) {
+            if (!confirm('Вы уверены, что хотите удалить заявку №' + id + '?')) return;
+            
+            try {
+                db.run(`DELETE FROM requests WHERE requestID = ?`, [id]);
+                showAlert('alertContainer', 'Заявка удалена', 'warning');
+                loadRequests();
+                loadDashboard();
+            } catch (err) {
+                showAlert('alertContainer', 'Ошибка удаления: ' + err.message, 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('requestModal').classList.remove('active');
+            document.getElementById('requestForm').querySelectorAll('input, select, textarea').forEach(el => {
+                el.disabled = false;
+            });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('ru-RU');
+        }
+
+        function getStatusClass(status) {
+            const map = {
+                'Новая заявка': 'new',
+                'В процессе ремонта': 'process',
+                'Ожидание запчастей': 'waiting',
+                'Готова к выдаче': 'done'
+            };
+            return map[status] || 'new';
+        }
+
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.className = `alert alert-${type} show`;
+            container.textContent = message;
+            
+            setTimeout(() => {
+                container.classList.remove('show');
+            }, 4000);
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('requestModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        window.onload = initDB;
+    </script>
+</body>
+</html>
